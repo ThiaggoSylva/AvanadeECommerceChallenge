@@ -1,0 +1,80 @@
+version: "3.9"
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: avanade-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "Your_password123"
+    ports:
+      - "1433:1433"
+    networks:
+      - avanade-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: avanade-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - avanade-net
+
+  authservice:
+    build:
+      context: .
+      dockerfile: src/AuthService/Dockerfile
+    container_name: avanade-authservice
+    ports:
+      - "5001:8080"
+    depends_on:
+      - sqlserver
+      - rabbitmq
+    networks:
+      - avanade-net
+
+  inventoryservice:
+    build:
+      context: .
+      dockerfile: src/InventoryService/Dockerfile
+    container_name: avanade-inventoryservice
+    ports:
+      - "5002:8080"
+    depends_on:
+      - sqlserver
+      - rabbitmq
+    networks:
+      - avanade-net
+
+  salesservice:
+    build:
+      context: .
+      dockerfile: src/SalesService/Dockerfile
+    container_name: avanade-salesservice
+    ports:
+      - "5003:8080"
+    depends_on:
+      - sqlserver
+      - rabbitmq
+      - inventoryservice
+    networks:
+      - avanade-net
+
+  apigateway:
+    build:
+      context: .
+      dockerfile: src/ApiGateway/Dockerfile
+    container_name: avanade-apigateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - authservice
+      - inventoryservice
+      - salesservice
+    networks:
+      - avanade-net
+
+networks:
+  avanade-net:
+    driver: bridge
